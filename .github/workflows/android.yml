@@ -19,10 +19,8 @@ jobs:
           mkdir -v -p ~/.local/share/godot/export_templates
           cp -r /root/.local/share/godot/export_templates/* ~/.local/share/godot/export_templates/
           
-          # Генерируем отладочный ключ подписи
           keytool -keyalg RSA -genkeypair -alias androiddebugkey -keypass android -keystore debug.keystore -storepass android -dname "CN=Android Debug,O=Android,C=US" -validity 9999
           
-          # Прописываем пути к Java SDK, Android SDK и ключу в настройки Godot
           mkdir -p ~/.config/godot
           cat << 'EOF' > ~/.config/godot/editor_settings-4.3.tres
           [gd_resource type="EditorSettings" format=3]
@@ -34,14 +32,10 @@ jobs:
           export/android/debug_keystore_pass = "android"
           EOF
 
-      - name: Install Android Build Template (if needed)
+      - name: Adjust export presets for CI
         run: |
-          TEMPLATE_ZIP=$(find ~/.local/share/godot/export_templates/ -name "android_source.zip" | head -n 1)
-          if [ -f "$TEMPLATE_ZIP" ] && grep -q "use_gradle_build=true" export_presets.cfg; then
-            mkdir -p android/build
-            unzip -q "$TEMPLATE_ZIP" -d android/build
-            touch android/build/.gdignore
-          fi
+          sed -i 's/version\/target_sdk=35/version\/target_sdk=33/g' export_presets.cfg
+          sed -i 's/gradle_build\/use_gradle_build=true/gradle_build\/use_gradle_build=false/g' export_presets.cfg
 
       - name: Build APK
         run: |
